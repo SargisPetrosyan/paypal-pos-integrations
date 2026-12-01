@@ -51,7 +51,6 @@ app/creds/zettle/*
 !app/creds/zettle/.gitkeep
 .env
 .env.local
-*.yaml
 
 # Data files (local/temporary)
 data/
