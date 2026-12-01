@@ -35,9 +35,8 @@ def lambda_handler(event, contex):  # type: ignore
     webhook_validation(
         header=header, body=body, webhook_signing_keys=webhook_signing_keys
     )
-    json_string: str = json.dumps(body)
-    queue_url:str = os.environ["INVENTORY_EVENT_QUEUE_URL"]
-
     sqs_client.send_message(
-        message_body=json_string,
-        queue_url=queue_url)
+        message_group_id=os.environ["INVENTORY_EVENT_MESSAGE_GROUP_ID"],
+        message_body=json.dumps(body),
+        queue_url=os.environ["INVENTORY_EVENT_QUEUE_URL"]
+    )
