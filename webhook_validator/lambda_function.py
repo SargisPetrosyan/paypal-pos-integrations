@@ -11,10 +11,8 @@ from capo_sqs import SQSClient
 
 from shared.inventory_models import InventoryBalanceUpdateValidator
 
-
 load_dotenv()
 dsql_connector = DSQLConnector()
-
 sqs_client = SQSClient()
 
 def lambda_handler(event, contex):  # type: ignore

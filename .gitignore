@@ -57,3 +57,4 @@ app/creds/zettle/*
 data/
 packages/
 test.py
+*.zip
