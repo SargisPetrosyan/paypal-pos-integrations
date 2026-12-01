@@ -55,5 +55,8 @@ app/creds/zettle/*
 # Data files (local/temporary)
 data/
 packages/
+!webhook_validator/packages/
+webhook_validator/packages/*
+!webhook_validator/packages/lambda_zip_script.py
 test.py
 *.zip
