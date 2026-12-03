@@ -54,6 +54,7 @@ directory, or configure them in your shell or deployment environment.
 | `DSQL_ZONE` | AWS region for the Aurora DSQL cluster |
 | `DSQL_USER` | Database user for the webhook validator |
 | `INVENTORY_EVENT_QUEUE_URL` | SQS queue URL for validated inventory events |
+| `INVENTORY_EVENT_MESSAGE_GROUP_ID` | Message group ID used when sending inventory events to SQS |
 
 Do not commit credentials or secrets. Configure AWS credentials and permissions
 using your environment's normal AWS credential mechanism.
