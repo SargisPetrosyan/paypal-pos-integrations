@@ -34,12 +34,6 @@ jobs:
         role-to-assume: ${{secrets.AWS_ROLE_TO_ASSUME}}
         aws-region: ${{secrets.AWS_REGION}}
     
-    - name: Set AWSLambda env variables
-      run: |
-        aws lambda update-function-configuration \
-          --function-name "${{secrets.AWS_LAMBDA_FUNCTION_NAME}}" \
-          --environment "Variables={DSQL_DB_CLUSTER=${{ secrets.DSQL_DB_CLUSTER }},DSQL_ZONE=${{ secrets.DSQL_ZONE }},DSQL_USER=${{ secrets.DSQL_USER }},INVENTORY_EVENT_QUEUE_URL=${{ secrets.INVENTORY_EVENT_QUEUE_URL }},INVENTORY_EVENT_MESSAGE_GROUP_ID=${{ secrets.INVENTORY_EVENT_MESSAGE_GROUP_ID }}}"
-
     - name: Deploy ZIP to Lambda
       run: |
         aws lambda update-function-code \
