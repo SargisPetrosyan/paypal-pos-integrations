@@ -11,6 +11,7 @@ permissions:
 jobs:
   deploy:
     name: Deploy
+    environment: production
     runs-on: ubuntu-latest
     
     steps:
@@ -39,3 +40,6 @@ jobs:
         aws lambda update-function-code \
           --function-name "${{secrets.AWS_LAMBDA_FUNCTION_NAME}}" \
           --zip-file fileb://my_deployment_package.zip
+          
+
+

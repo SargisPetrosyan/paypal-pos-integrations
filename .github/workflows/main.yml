@@ -37,3 +37,9 @@ jobs:
       - name: Run tests
         working-directory: webhook_validator
         run: uv run pytest
+        
+      - name: ensure subscriptions are valid or exist
+        working-directory: webhook_validator
+        run: uv run python webhook_validator/scripts/subscription_ensurer.py
+        
+
