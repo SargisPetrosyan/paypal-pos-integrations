@@ -127,16 +127,7 @@ def any_to_utc(date: datetime) -> datetime:
 @dataclass
 class CredentialContext:
     shop_name: str
-    mail: str = os.environ["MAIL"]
-    events: list[str] = field(default_factory=list[str])
-    subscription_uuid: str = field(init=False)
-    destination_url: str = field(init=False)
-
-    def __post_init__(self):
-        self.subscription_uuid: str = os.environ[
-            f"{self.shop_name.upper()}_SUBSCRIPTION_UUID"
-        ]
-        self.destination_url: str = (
-            os.environ["DESTINATION_URL"] + "/" + WEBHOOK_NAME
-        )
-        self.events = SHOP_SUBSCRIPTION_EVENTS
+    mail: str
+    events: list[str]
+    subscription_uuid: str
+    destination_url: str

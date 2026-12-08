@@ -1,17 +1,26 @@
 
 import logging
+import os
 
-from shared.constants import SHOPS
+from shared.constants import SHOPS,SHOP_SUBSCRIPTION_EVENTS
 from webhook_validator.models import WebhookCheck
 from webhook_validator.utils import CredentialContext, PaypalAccessTokenManager
 from webhook_validator.webhook_ensurer import WebhookSubscriptionClient
 
 logger: logging.Logger = logging.getLogger(name=__name__)
 
-
 def ensure_subscriptions() -> None:
     for shop in SHOPS:
-        subscription_config: CredentialContext = CredentialContext(shop_name=shop)
+        subscription_uuid: str = os.environ[f"{shop.upper()}_SUBSCRIPTION_UUID"]
+        destination_url: str = os.environ[f"{shop.upper()}_DESTINATION_URL"]
+        mail: str = os.environ["MAIL"]
+        subscription_config: CredentialContext = CredentialContext(
+            shop_name=shop,
+            subscription_uuid=subscription_uuid,
+            destination_url=destination_url,
+            mail=mail,
+            events=SHOP_SUBSCRIPTION_EVENTS,
+        )
         access_token_manager: PaypalAccessTokenManager = PaypalAccessTokenManager(
             shop_name=shop
         )
