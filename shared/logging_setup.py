@@ -11,8 +11,8 @@ import logging
 from shared.constants import SWEDEN_TIMEZONE_NAME
 
 
-def setup_logger() -> None:
-    filename = "app/logs/data_registry_logs.log"
+def setup_logger(folder_path: str) -> None:
+    filename: str = f"{folder_path}/logs/{folder_path}_logs.log"
 
     logging.basicConfig(
         filename=filename,
