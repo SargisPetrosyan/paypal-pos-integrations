@@ -23,7 +23,7 @@ from shared.constants import (
 )
 from shared.inventory_models import InventoryBalanceUpdateValidator
 
-from models import AccessToken, WebhookSubscription
+from webhook_validator.models import AccessToken, WebhookSubscription
 
 logger: logging.Logger = logging.getLogger(name=__name__)
 
@@ -79,7 +79,7 @@ class PaypalAccessTokenManager:
         expires_date: str | None = self._access_token_dict.get(ACCESS_KEY_EXPIRES_DATE)
         if not expires_date:
             return True
-        date_object: datetime = datetime.strptime(expires_date, "%Y-%m-%d %H:%M:%S")
+        date_object: datetime = datetime.fromisoformat(expires_date)
         return date_object <= current_date
 
 

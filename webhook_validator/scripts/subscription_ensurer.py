@@ -12,7 +12,7 @@ logger: logging.Logger = logging.getLogger(name=__name__)
 def ensure_subscriptions() -> None:
     for shop in SHOPS:
         subscription_uuid: str = os.environ[f"{shop.upper()}_SUBSCRIPTION_UUID"]
-        destination_url: str = os.environ[f"{shop.upper()}_DESTINATION_URL"]
+        destination_url: str = os.environ["DESTINATION_URL"]
         mail: str = os.environ["MAIL"]
         subscription_config: CredentialContext = CredentialContext(
             shop_name=shop,
