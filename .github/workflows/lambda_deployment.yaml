@@ -41,24 +41,5 @@ jobs:
           --function-name "${{secrets.AWS_LAMBDA_FUNCTION_NAME}}" \
           --zip-file fileb://my_deployment_package.zip
 
-    - name: Ensure subscriptions exist
-      if: github.ref == 'refs/heads/main'
-      working-directory: webhook_validator
-      env:
-        MAIL: ${{ secrets.MAIL }}
-        DALA_CLIENT_ID: ${{ secrets.DALA_CLIENT_ID }}
-        DALA_KEY: ${{ secrets.DALA_KEY }}
-        DALA_SUBSCRIPTION_UUID: ${{ secrets.DALA_SUBSCRIPTION_UUID }}
-        DALA_DESTINATION_URL: ${{ secrets.DALA_DESTINATION_URL }}
-        ART_CLIENT_ID: ${{ secrets.ART_CLIENT_ID }}
-        ART_KEY: ${{ secrets.ART_KEY }}
-        ART_SUBSCRIPTION_UUID: ${{ secrets.ART_SUBSCRIPTION_UUID }}
-        ART_DESTINATION_URL: ${{ secrets.ART_DESTINATION_URL }}
-        CAFE_CLIENT_ID: ${{ secrets.CAFE_CLIENT_ID }}
-        CAFE_KEY: ${{ secrets.CAFE_KEY }}
-        CAFE_SUBSCRIPTION_UUID: ${{ secrets.CAFE_SUBSCRIPTION_UUID }}
-        CAFE_DESTINATION_URL: ${{ secrets.CAFE_DESTINATION_URL }}
-      run: uv run python scripts/subscription_ensurer.py
-
 
 
