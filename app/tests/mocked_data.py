@@ -1,3 +1,4 @@
+import json
 from typing import TypedDict
 
 
@@ -6,13 +7,27 @@ class WebhookSubscriptionTypeDict(TypedDict):
     body: dict[str, object]
 
 
+mocked_webhook_subscription_uuid = "123e4567-e89b-12d3-a456-426614174000"
+
+
+def to_sqs_event(message: WebhookSubscriptionTypeDict) -> dict:
+    return {
+        "Records": [
+            {
+                "messageId": "test-message-id",
+                "body": json.dumps(message),
+            }
+        ]
+    }
+
+
 mocked_webhook_subscription_event_valid: WebhookSubscriptionTypeDict = {
     "headers": {
-        "x-izettle-event-name": "TestMessage",
-        "x-izettle-signature": "sha256=mocked_signature",
+        "signature": "sha256=mocked_signature",
+        "contentType": "application/json",
     },
     "body": {
-        "uuid": "123e4567-e89b-12d3-a456-426614174000",
+        "uuid": mocked_webhook_subscription_uuid,
         "transport_name": "WEBHOOK",
         "event_names": ["InventoryBalanceChanged"],
         "updated": "2024-06-01T12:00:00Z",
@@ -25,11 +40,11 @@ mocked_webhook_subscription_event_valid: WebhookSubscriptionTypeDict = {
 
 mocked_webhook_subscription_event_failed_status: WebhookSubscriptionTypeDict = {
     "headers": {
-        "x-izettle-event-name": "TestMessage",
-        "x-izettle-signature": "sha256=mocked_signature",
+        "signature": "sha256=mocked_signature",
+        "contentType": "application/json",
     },
     "body": {
-        "uuid": "123e4567-e89b-12d3-a456-426614174000",
+        "uuid": mocked_webhook_subscription_uuid,
         "transport_name": "WEBHOOK",
         "event_names": ["InventoryBalanceChanged"],
         "updated": "2024-06-01T12:00:00Z",
@@ -42,8 +57,8 @@ mocked_webhook_subscription_event_failed_status: WebhookSubscriptionTypeDict = {
 
 mocked_webhook_subscription_event_invalid_data: WebhookSubscriptionTypeDict = {
     "headers": {
-        "x-izettle-event-name": "TestMessage",
-        "x-izettle-signature": "sha256=mocked_signature",
+        "signature": "sha256=mocked_signature",
+        "contentType": "application/json",
     },
     "body": {
         "uuid": "not_uuid",
@@ -59,11 +74,11 @@ mocked_webhook_subscription_event_invalid_data: WebhookSubscriptionTypeDict = {
 
 mocked_webhook_subscription_event_missing_fields: WebhookSubscriptionTypeDict = {
     "headers": {
-        "x-izettle-event-name": "TestMessage",
-        "x-izettle-signature": "sha256=mocked_signature",
+        "signature": "sha256=mocked_signature",
+        "contentType": "application/json",
     },
     "body": {
-        "uuid": "123e4567-e89b-12d3-a456-426614174000",
+        "uuid": mocked_webhook_subscription_uuid,
         "transport_name": "WEBHOOK",
         "event_names": ["InventoryBalanceChanged"],
         "updated": "2024-06-01T12:00:00Z",
@@ -74,8 +89,8 @@ mocked_webhook_subscription_event_missing_fields: WebhookSubscriptionTypeDict = 
 
 mocked_webhook_subscription_event_invalid_uuid: WebhookSubscriptionTypeDict = {
     "headers": {
-        "x-izettle-event-name": "TestMessage",
-        "x-izettle-signature": "sha256=mocked_signature",
+        "signature": "sha256=mocked_signature",
+        "contentType": "application/json",
     },
     "body": {
         "uuid": "invalid-uuid",
@@ -92,8 +107,8 @@ mocked_webhook_subscription_event_invalid_uuid: WebhookSubscriptionTypeDict = {
 
 mocked_webhook_subscription_event_invalid_uuid: WebhookSubscriptionTypeDict = {
     "headers": {
-        "x-izettle-event-name": "TestMessage",
-        "x-izettle-signature": "sha256=mocked_signature",
+        "signature": "sha256=mocked_signature",
+        "contentType": "application/json",
     },
     "body": {
         "uuid": "invalid-uuid",

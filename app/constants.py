@@ -50,3 +50,12 @@ AURORA_DSQL_ZONE: str = "eu-north-1"
 AURORA_DSQL_USER: str = "admin"
 INVENTORY_DB_TABLE_NAME: str = "inventory"
 SIGNING_KEY_TABLE_NAME: str = "signingkeys"
+PAYPAL_MESSAGE_ID_LOG_TABLE_NAME: str = "paypal_message_id_log"
+
+
+def get_dsql_config(cluster: str, zone: str, user: str) -> dict:
+    return {
+        "host": f"{cluster}.dsql.{zone}.on.aws",
+        "region": zone,
+        "user": user,
+    }

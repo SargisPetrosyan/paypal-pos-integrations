@@ -12,6 +12,8 @@ dependencies = [
     "psycopg2-binary>=2.9.13",
     "ruff>=0.17.6",
     "capo-sqs>=0.19.0",
+    "sqlalchemy>=2.1.10",
+    "pytz>=2026.6",
 ]
 
 [dependency-groups]
@@ -26,5 +28,5 @@ dev = [
 ]
 
 [tool.pytest.ini_options]
-testpaths = ["tests"]
-pythonpath = [".", ".."]
+testpaths = ["app/tests"]
+pythonpath = ["."]

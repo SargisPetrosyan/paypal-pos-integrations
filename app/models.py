@@ -3,7 +3,7 @@ from typing import Literal
 from datetime import datetime
 from pydantic import BaseModel, HttpUrl, EmailStr
 
-from shared.inventory_models import BaseSchema
+from app.inventory_models import BaseSchema
 
 
 class WebhookCheck(BaseModel):

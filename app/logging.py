@@ -8,7 +8,7 @@ from logging.handlers import RotatingFileHandler
 from pytz import timezone
 import logging
 
-from shared.constants import SWEDEN_TIMEZONE_NAME
+from app.constants import SWEDEN_TIMEZONE_NAME
 
 
 def setup_logger() -> None:

@@ -1,4 +1,3 @@
-import json
 from unittest.mock import patch
 
 import pytest
@@ -10,6 +9,7 @@ from .mocked_data import (
     mocked_inventory_body_empty_payload,
     mocked_inventory_body_invalid_uuid,
     mocked_inventory_body_valid,
+    to_sqs_event,
 )
 
 
@@ -27,26 +27,39 @@ def test_webhook_event_invalid_body(
     mocked_event, lambda_module
 ):
     with pytest.raises(expected_exception=ValidationError):
-        lambda_module.lambda_handler(mocked_event, None)
+        lambda_module.lambda_handler(
+            to_sqs_event(
+                {
+                    "headers": {
+                        "signature": "sha256=test",
+                        "contentType": "application/json",
+                    },
+                    "body": mocked_event,
+                }
+            ),
+            None,
+        )
 
 def test_inventory_event_uses_mocked_signing_keys(
-    lambda_module, mock_dsql_connector, mock_sqs_client, monkeypatch
+    lambda_module,
+    mock_signing_key_manager,
+    mock_inventory_db_manager,
+    mock_event_data_processor,
 ):
     signing_keys = [("test-signing-key",)]
-    headers = {"x-izettle-signature": "sha256=test"}
-    queue_url = "https://sqs.example.com/inventory-events"
-    message_group_id = "inv-message"
-    monkeypatch.setenv("INVENTORY_EVENT_QUEUE_URL", queue_url)
-    monkeypatch.setenv("INVENTORY_EVENT_MESSAGE_GROUP_ID", message_group_id)
+    headers = {"signature": "sha256=test", "contentType": "application/json"}
 
     with (
         patch.object(
-            mock_dsql_connector, "get_signing_keys", return_value=signing_keys
+            mock_signing_key_manager, "get_signing_keys", return_value=signing_keys
         ) as get_signing_keys,
         patch.object(lambda_module, "webhook_validation") as webhook_validation,
     ):
         lambda_module.lambda_handler(
-            {"headers": headers, "body": mocked_inventory_body_valid}, None
+            to_sqs_event(
+                {"headers": headers, "body": mocked_inventory_body_valid}
+            ),
+            None,
         )
 
     get_signing_keys.assert_called_once_with()
@@ -55,9 +68,9 @@ def test_inventory_event_uses_mocked_signing_keys(
         body=mocked_inventory_body_valid,
         webhook_signing_keys=signing_keys,
     )
-    mock_sqs_client.send_message.assert_called_once_with(
-        message_group_id=message_group_id,
-        message_body=json.dumps(mocked_inventory_body_valid),
-        queue_url=queue_url,
+    mock_event_data_processor.assert_called_once()
+    assert (
+        mock_event_data_processor.call_args.kwargs["inventory_db_manager"]
+        is mock_inventory_db_manager
     )
 
