@@ -98,3 +98,14 @@ class SQSRecord:
         parsed_record: dict = json.loads(self.record[0]["body"])
         self.headers: dict = parsed_record.get("headers", {})
         self.body: dict = parsed_record.get("body", {})
+
+def subscription_processor(event: WebhookSubscription, signing_key_manager) -> dict:
+    if event.status != "ACTIVE":
+        raise ValueError("Webhook subscription is not active")
+    if not validate_subscription_event(event=event):
+        raise ValueError("Invalid webhook subscription UUID")
+    signing_key_manager.store_signing_keys(subscription=event)
+    return {
+        "statusCode": 200,
+        "body": "Webhook subscription event received successfully",
+    }
