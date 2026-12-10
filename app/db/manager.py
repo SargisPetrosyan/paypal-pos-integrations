@@ -1,6 +1,7 @@
 from collections.abc import Sequence
 
 from sqlalchemy import Engine, select
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from app.db.models import InventoryBalanceUpdateModel, PaypalPosSigningKey
@@ -15,8 +16,34 @@ class InventoryDBManager:
         self,
         items: Sequence[InventoryBalanceUpdateModel],
     ) -> None:
+        rows = [
+            {
+                "timestamp": item.timestamp,
+                "organization_uuid": item.organization_uuid,
+                "product_uuid": item.product_uuid,
+                "variant_uuid": item.variant_uuid,
+                "before": item.before,
+                "after": item.after,
+            }
+            for item in items
+        ]
+        if not rows:
+            return
+
+        statement = insert(InventoryBalanceUpdateModel).values(rows)
+        statement = statement.on_conflict_do_nothing(
+            index_elements=[
+                InventoryBalanceUpdateModel.timestamp,
+                InventoryBalanceUpdateModel.organization_uuid,
+                InventoryBalanceUpdateModel.product_uuid,
+                InventoryBalanceUpdateModel.variant_uuid,
+                InventoryBalanceUpdateModel.before,
+                InventoryBalanceUpdateModel.after,
+            ]
+        )
+
         with Session(self.engine) as session:
-            session.add_all(items)
+            session.execute(statement)
             session.commit()
 
 

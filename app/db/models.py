@@ -1,7 +1,7 @@
 import datetime
 import uuid
 
-from sqlalchemy import DateTime, Integer, String, Uuid, text
+from sqlalchemy import DateTime, Integer, String, UniqueConstraint, Uuid, text
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 from app.constants import (
@@ -21,6 +21,17 @@ def utc_now() -> datetime.datetime:
 
 class InventoryBalanceUpdateModel(Base):
     __tablename__ = INVENTORY_DB_TABLE_NAME
+    __table_args__ = (
+        UniqueConstraint(
+            "timestamp",
+            "organization_uuid",
+            "product_uuid",
+            "variant_uuid",
+            "before",
+            "after",
+            name="uq_inventory_balance_record",
+        ),
+    )
 
     id: Mapped[uuid.UUID] = mapped_column(
         Uuid(as_uuid=True), primary_key=True, server_default=text("gen_random_uuid()")
@@ -53,12 +64,3 @@ class PaypalPosSigningKey(Base):
             f"<PaypalPosSigningKey(id={self.id}, shop_id={self.shop_id}, "
             f"signing_key={self.signing_key})>"
         )
-
-
-class PaypalMessageIdLog(Base):
-    __tablename__ = PAYPAL_MESSAGE_ID_LOG_TABLE_NAME
-
-    id: Mapped[uuid.UUID] = mapped_column(
-        Uuid(as_uuid=True), primary_key=True, server_default=text("gen_random_uuid()")
-    )
-    message_id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), unique=True, index=True, nullable=False)
