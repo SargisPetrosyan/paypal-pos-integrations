@@ -106,15 +106,6 @@ match: timestamp, organization UUID, product UUID, variant UUID, before
 quantity, and after quantity. The database needs this unique constraint for
 the insert's `ON CONFLICT DO NOTHING` behavior:
 
-```sql
-ALTER TABLE inventory
-ADD CONSTRAINT uq_inventory_balance_record
-UNIQUE (timestamp, organization_uuid, product_uuid, variant_uuid, "before", "after");
-```
-
-Check for and resolve existing duplicate rows before adding this constraint.
-The migration will fail if duplicates already exist.
-
 ### Aurora DSQL tables
 
 Create the tables once in the Aurora DSQL console, or run the SQL below
