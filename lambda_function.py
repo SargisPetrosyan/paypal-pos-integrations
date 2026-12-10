@@ -14,8 +14,6 @@ from app.utils import (
 from app.inventory_models import InventoryBalanceUpdateValidator
 from app.event_data_processor import event_data_processor
 
-
-
 load_dotenv()
 dsql_engine: Engine = create_dsql_engine()
 inventory_db_manager = InventoryDBManager(engine=dsql_engine)
