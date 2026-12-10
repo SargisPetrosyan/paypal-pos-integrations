@@ -46,6 +46,38 @@ The current handler reads only `Records[0]`. Configure the SQS event source
 mapping with a batch size of `1` unless the handler is updated to process every
 record in a batch.
 
+### Subscribe to the PayPal POS webhook
+
+Deploy the AWS endpoint first, then create a PayPal POS Pusher webhook
+subscription for `InventoryBalanceChanged`. This project does not create the
+subscription automatically. Use the public HTTPS API Gateway invoke URL as the
+destination, including any required stage or route path.
+
+The subscription requires an OAuth access token authorized for the
+`READ:PRODUCT` scope. Generate a unique version-1 UUID for the subscription,
+then send a `POST` request to
+`https://pusher.izettle.com/organizations/self/subscriptions` with a body like:
+
+```json
+{
+  "uuid": "<your version-1 UUID>",
+  "transportName": "WEBHOOK",
+  "eventNames": ["InventoryBalanceChanged"],
+  "destination": "<your public API Gateway HTTPS URL>",
+  "contactEmail": "<your contact email>"
+}
+```
+
+Use the same `uuid` value for the matching Lambda environment variable, such as
+`DALA_SUBSCRIPTION_UUID`. The API response includes the subscription's
+`signingKey`, which is used to verify incoming webhook requests. The
+subscription must be active for the Lambda to accept its events.
+
+See PayPal POS's [Create subscriptions guide](https://developer.zettle.com/docs/api/pusher/user-guides/create-subscriptions)
+for authorization, UUID generation, and verification details, and the
+[Pusher API reference](https://developer.zettle.com/docs/api/pusher/api-reference-md)
+for supported events and subscription endpoints.
+
 ### Inventory duplicate handling
 
 An inventory row is considered a duplicate when all of the following fields
