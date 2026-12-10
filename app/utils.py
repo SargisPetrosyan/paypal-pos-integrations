@@ -3,16 +3,17 @@ import hmac
 import json
 import logging
 import hashlib
-from typing import Union
+from typing import TypedDict, Union
 from datetime import datetime
 import os
 
 from pydantic import TypeAdapter
 import pytz
-from sqlalchemy import true
 from app.constants import UTC_TIMEZONE_NAME
 from app.db.models import InventoryBalanceUpdateModel
 from app.inventory_models import InventoryBalanceUpdateValidator, Payload
+from app.db.manager import SigningKeyDBManager
+
 
 from app.models import WebhookSubscription
 
@@ -48,6 +49,19 @@ AnyLambdaEvent = Union[WebhookSubscription, InventoryBalanceUpdateValidator]
 event_adapter: TypeAdapter[WebhookSubscription | InventoryBalanceUpdateValidator] = (
     TypeAdapter(AnyLambdaEvent)
 )
+
+
+class SQSMessageEnvelope(TypedDict):
+    headers: dict[str, str]
+    body: dict[str, object]
+
+
+class SQSMessageRecord(TypedDict):
+    body: str
+
+
+class SQSEvent(TypedDict):
+    Records: list[SQSMessageRecord]
 
 
 def any_to_utc(date: datetime) -> datetime:
@@ -93,13 +107,13 @@ def validate_subscription_event(event: WebhookSubscription) -> bool:
 
 
 class SQSRecord:
-    def __init__(self, event: dict) -> None:
+    def __init__(self, event: SQSEvent) -> None:
         self.record = event["Records"]
-        parsed_record: dict = json.loads(self.record[0]["body"])
+        parsed_record: SQSMessageEnvelope = json.loads(self.record[0]["body"])
         self.headers: dict = parsed_record.get("headers", {})
         self.body: dict = parsed_record.get("body", {})
 
-def subscription_processor(event: WebhookSubscription, signing_key_manager) -> dict:
+def subscription_processor(event: WebhookSubscription, signing_key_manager: SigningKeyDBManager) -> dict:
     if event.status != "ACTIVE":
         raise ValueError("Webhook subscription is not active")
     if not validate_subscription_event(event=event):

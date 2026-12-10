@@ -8,7 +8,9 @@ from app.utils import (
     webhook_validation, 
     event_adapter,
     subscription_processor,
-    SQSRecord)
+    SQSRecord,
+    SQSEvent,
+)
 from app.inventory_models import InventoryBalanceUpdateValidator
 from app.event_data_processor import event_data_processor
 
@@ -19,15 +21,15 @@ dsql_engine: Engine = create_dsql_engine()
 inventory_db_manager = InventoryDBManager(engine=dsql_engine)
 signing_key_manager = SigningKeyDBManager(engine=dsql_engine)
 
-def lambda_handler(event, context):  # type: ignore
+def lambda_handler(event: SQSEvent, context):
     SQS_message = SQSRecord(event=event)
-    header:dict = SQS_message.headers
+    header: dict = SQS_message.headers
     body: dict = SQS_message.body
-    event: WebhookSubscription | InventoryBalanceUpdateValidator = (
+    webhook_event: WebhookSubscription | InventoryBalanceUpdateValidator = (
         event_adapter.validate_python(body)
     )
-    if isinstance(event, WebhookSubscription):
-        return subscription_processor(event=event, signing_key_manager=signing_key_manager)
+    if isinstance(webhook_event, WebhookSubscription):
+        return subscription_processor(event=webhook_event, signing_key_manager=signing_key_manager)
     webhook_signing_keys: list[tuple[str]] = signing_key_manager.get_signing_keys()
     webhook_validation(header=header, body=body, webhook_signing_keys=webhook_signing_keys)
-    event_data_processor(event=event, inventory_db_manager=inventory_db_manager)
+    event_data_processor(event=webhook_event, inventory_db_manager=inventory_db_manager)

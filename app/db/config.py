@@ -6,7 +6,7 @@ from app.constants import AURORA_DSQL_USER
 load_dotenv()
 
 DSQL_DB_CLUSTER = os.environ['DSQL_DB_CLUSTER']
-AURORA_DSQL_USER = os.environ['AURORA_DSQL_USER']
+AURORA_DSQL_USER = os.environ['DSQL_USER']
 
 
 def create_dsql_engine() -> Engine:
