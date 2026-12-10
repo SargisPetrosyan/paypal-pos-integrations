@@ -41,12 +41,11 @@ class PaypalPosSigningKey(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     shop_id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), index=True, nullable=False)
     signing_key: Mapped[str] = mapped_column(String, nullable=False)
-    updated: Mapped[datetime.datetime] = mapped_column(DateTime(timezone=True), default=utc_now, index=True, nullable=False)
 
     def __repr__(self) -> str:
         return (
             f"<PaypalPosSigningKey(id={self.id}, shop_id={self.shop_id}, "
-            f"updated={self.updated})>"
+            f"signing_key={self.signing_key})>"
         )
 
 
