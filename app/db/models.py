@@ -1,12 +1,14 @@
 import datetime
 import uuid
 
-from sqlalchemy import DateTime, Integer, String, Uuid
+from sqlalchemy import DateTime, Integer, String, Uuid, text
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
+
 from app.constants import (
     INVENTORY_DB_TABLE_NAME,
+    PAYPAL_MESSAGE_ID_LOG_TABLE_NAME,
     SIGNING_KEY_TABLE_NAME,
-    PAYPAL_MESSAGE_ID_LOG_TABLE_NAME)
+)
 
 
 class Base(DeclarativeBase):
@@ -20,7 +22,9 @@ def utc_now() -> datetime.datetime:
 class InventoryBalanceUpdateModel(Base):
     __tablename__ = INVENTORY_DB_TABLE_NAME
 
-    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True), primary_key=True, server_default=text("gen_random_uuid()")
+    )
     timestamp: Mapped[datetime.datetime] = mapped_column(DateTime(timezone=True), default=utc_now, index=True, nullable=False)
     organization_uuid: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), nullable=False)
     product_uuid: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), nullable=False)
@@ -38,7 +42,9 @@ class InventoryBalanceUpdateModel(Base):
 class PaypalPosSigningKey(Base):
     __tablename__ = SIGNING_KEY_TABLE_NAME
 
-    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True), primary_key=True, server_default=text("gen_random_uuid()")
+    )
     shop_id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), index=True, nullable=False)
     signing_key: Mapped[str] = mapped_column(String, nullable=False)
 
@@ -52,5 +58,7 @@ class PaypalPosSigningKey(Base):
 class PaypalMessageIdLog(Base):
     __tablename__ = PAYPAL_MESSAGE_ID_LOG_TABLE_NAME
 
-    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True), primary_key=True, server_default=text("gen_random_uuid()")
+    )
     message_id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), unique=True, index=True, nullable=False)

@@ -31,9 +31,19 @@ class SigningKeyDBManager:
  
     def store_signing_keys(self, subscription: WebhookSubscription) -> None:
         with Session(self.engine) as session:
-            signing_key = PaypalPosSigningKey(
+            signing_key: PaypalPosSigningKey | None = session.scalar(
+                statement=select(PaypalPosSigningKey).where(
+                    PaypalPosSigningKey.shop_id == subscription.uuid
+                )
+            )
+
+            if signing_key is None:
+                signing_key = PaypalPosSigningKey(
                     shop_id=subscription.uuid,
                     signing_key=subscription.signing_key,
                 )
-            session.add(instance=signing_key)
+                session.add(instance=signing_key)
+            else:
+                signing_key.signing_key = subscription.signing_key
+
             session.commit()
