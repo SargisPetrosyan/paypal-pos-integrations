@@ -27,8 +27,10 @@ PayPal POS
 ```
 
 1. **API Gateway** receives the webhook request. Its mapping template creates
-   an envelope containing the `X-iZettle-Signature` and `Content-Type` headers
-   and the original JSON request body, then sends it to SQS.
+   an envelope containing the original JSON request body and headers. Map
+   PayPal's `X-iZettle-Signature` header to the envelope's `signature` field,
+   which is the header name the Lambda currently reads, then send the envelope
+   to SQS.
 2. **SQS** buffers the message and invokes the Lambda through an event source
    mapping. The Lambda receives an AWS SQS event with a `Records` array. Each
    record's `body` is a JSON string containing the API Gateway envelope.
@@ -38,13 +40,15 @@ PayPal POS
    the `sha256=` HMAC-SHA256 signature before processing the event.
 5. Lambda converts each before/after balance into an inventory row and writes
    it to **Aurora DSQL**.
-6. For an **active subscription event**, Lambda stores the signing key for
-   that subscription. A later subscription event for the same shop updates
-   its existing key.
+6. When an active **subscription object** is received from SQS, Lambda stores
+   the signing key for that subscription. A later object for the same
+   subscription updates its existing key.
 
 The current handler reads only `Records[0]`. Configure the SQS event source
 mapping with a batch size of `1` unless the handler is updated to process every
-record in a batch.
+record in a batch. If Lambda processing fails, SQS retries the message; set a
+redrive policy with a dead-letter queue and configure the queue's visibility
+timeout longer than the Lambda timeout.
 
 ### Subscribe to the PayPal POS webhook
 
@@ -73,10 +77,27 @@ Use the same `uuid` value for the matching Lambda environment variable, such as
 `signingKey`, which is used to verify incoming webhook requests. The
 subscription must be active for the Lambda to accept its events.
 
+Creating the subscription does not itself write its `signingKey` to DSQL. The
+Lambda only stores a key when it receives an active subscription object through
+SQS. Make sure this initial key handoff is completed before inventory events
+arrive; this repository does not include a subscription-creation or
+key-provisioning command.
+
 See PayPal POS's [Create subscriptions guide](https://developer.zettle.com/docs/api/pusher/user-guides/create-subscriptions)
 for authorization, UUID generation, and verification details, and the
 [Pusher API reference](https://developer.zettle.com/docs/api/pusher/api-reference-md)
 for supported events and subscription endpoints.
+
+#### Signature verification compatibility
+
+Before using this integration with live PayPal POS webhooks, verify that the
+signature implementation matches PayPal's current specification. The official
+guide describes signing `<timestamp>.<payload>` and sending the result in
+`X-iZettle-Signature`. The current `webhook_validation()` implementation in
+`app/utils.py` instead calculates HMAC-SHA256 over `json.dumps(body)` and reads
+the envelope field `signature`. Mapping the header in API Gateway does not
+change the signed message, so this implementation may reject genuine PayPal
+webhooks until the verification logic is aligned with the official guide.
 
 ### Inventory duplicate handling
 
@@ -93,6 +114,13 @@ UNIQUE (timestamp, organization_uuid, product_uuid, variant_uuid, "before", "aft
 
 Check for and resolve existing duplicate rows before adding this constraint.
 The migration will fail if duplicates already exist.
+
+### Aurora DSQL tables
+
+Create the tables once in the Aurora DSQL console, or run the SQL below
+against the cluster with a SQL client. The application does not create tables
+or apply schema migrations at startup. These statements match the current
+models in `app/db/models.py`;
 
 ## Requirements and local setup
 
@@ -111,7 +139,7 @@ in the shell:
 
 | Variable | Purpose |
 | --- | --- |
-| `DSQL_DB_CLUSTER` | Aurora DSQL cluster hostname |
+| `DSQL_DB_CLUSTER` | Full Aurora DSQL endpoint hostname (not just the cluster ID) |
 | `DSQL_USER` | Aurora DSQL database user |
 | `DALA_SUBSCRIPTION_UUID` | Your Dala webhook subscription UUID |
 | `ART_SUBSCRIPTION_UUID` | Your Art webhook subscription UUID |
@@ -130,6 +158,28 @@ The Lambda execution role needs CloudWatch Logs permissions, SQS
 receive/delete/get-attributes permissions for the event source mapping, and
 Aurora DSQL database-connect permission. If the SQS queue uses a
 customer-managed KMS key, grant the required decrypt permission.
+
+## AWS infrastructure setup
+
+The repository does not include infrastructure-as-code. Create and configure
+these AWS resources separately before deploying:
+
+- An API Gateway HTTPS endpoint with an integration that sends the webhook
+  envelope to SQS.
+- An SQS queue, a Lambda event source mapping, and preferably a dead-letter
+  queue. Set the event source batch size to `1`.
+- A Lambda function using the Python 3.13 runtime, the `x86_64` architecture,
+  and `lambda_function.lambda_handler` as its handler. Configure the
+  environment variables above and attach an execution role with the required
+  permissions.
+- An Aurora DSQL cluster and the tables described above. Set
+  `DSQL_DB_CLUSTER` to the full cluster endpoint hostname and `DSQL_USER` to
+  the database user. The Lambda role and local AWS credentials must be
+  authorized to connect to the cluster.
+
+The deployment workflow updates the code of an existing Lambda function; it
+does not create AWS resources or configure the function, trigger, environment
+variables, or permissions.
 
 ## Tests
 
@@ -150,11 +200,16 @@ python app/packages/lambda_zip_script.py
 
 The GitHub Actions workflow at `.github/workflows/lambda_deployment.yaml`
 deploys the package when changes are pushed to `main`. Configure these GitHub
-repository secrets for deployment:
+secrets for deployment (repository-level or in the `production` GitHub
+Environment, which the deploy job uses):
 
 - `AWS_ROLE_TO_ASSUME`
 - `AWS_REGION`
 - `AWS_LAMBDA_FUNCTION_NAME`
+
+Configure the AWS role's GitHub OIDC trust policy to allow this repository's
+deployment workflow to assume it. The deployment workflow only updates the
+Lambda code package; it does not apply database or AWS infrastructure changes.
 
 ## Versioning
 
